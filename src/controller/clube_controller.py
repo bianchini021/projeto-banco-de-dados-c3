@@ -61,3 +61,14 @@ class ClubeController:
             banco["CLUBES"].delete_one({"_id": id_clube})
         finally:
             conexao.close()
+
+    def listar_clubes(self):
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "CLUBES")
+            return list(
+                banco["CLUBES"].find({}, {"_id": 1, "nome": 1}).sort("_id", 1)
+            )
+        finally:
+            conexao.close()
