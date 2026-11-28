@@ -75,3 +75,24 @@ class PartidaController:
             return resultado.inserted_id
         finally:
             conexao.close()
+
+    def excluir_partida(self, id_partida):
+        id_partida = inteiro(id_partida, "id_partida")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "PARTIDAS", "GOLS")
+
+            if banco["PARTIDAS"].find_one({"_id": id_partida}) is None:
+                raise ValueError("Partida não encontrada.")
+
+            gols = banco["GOLS"].count_documents({"id_partida": id_partida})
+
+            if gols > 0:
+                raise ValueError(
+                    f"A partida não pode ser excluída: possui {gols} gol(s) registrado(s)."
+                )
+
+            banco["PARTIDAS"].delete_one({"_id": id_partida})
+        finally:
+            conexao.close()
