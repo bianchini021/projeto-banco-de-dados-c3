@@ -73,3 +73,16 @@ class GolController:
             banco["GOLS"].delete_one({"_id": id_gol})
         finally:
             conexao.close()
+
+    def listar_gols(self):
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "GOLS")
+            return list(
+                banco["GOLS"].find(
+                    {}, {"_id": 1, "id_partida": 1, "id_jogador": 1, "minuto": 1}
+                ).sort("_id", 1)
+            )
+        finally:
+            conexao.close()
