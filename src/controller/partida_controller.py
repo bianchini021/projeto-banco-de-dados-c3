@@ -96,3 +96,16 @@ class PartidaController:
             banco["PARTIDAS"].delete_one({"_id": id_partida})
         finally:
             conexao.close()
+
+    def listar_partidas(self):
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "PARTIDAS")
+            return list(
+                banco["PARTIDAS"].find(
+                    {}, {"_id": 1, "rodada": 1, "id_mandante": 1, "id_visitante": 1}
+                ).sort("_id", 1)
+            )
+        finally:
+            conexao.close()
