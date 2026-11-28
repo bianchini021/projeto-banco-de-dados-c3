@@ -60,3 +60,14 @@ class JogadorController:
             banco["JOGADORES"].delete_one({"_id": id_jogador})
         finally:
             conexao.close()
+
+    def listar_jogadores(self):
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "JOGADORES")
+            return list(
+                banco["JOGADORES"].find({}, {"_id": 1, "nome": 1}).sort("_id", 1)
+            )
+        finally:
+            conexao.close()
