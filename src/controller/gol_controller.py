@@ -59,3 +59,17 @@ class GolController:
             return resultado.inserted_id
         finally:
             conexao.close()
+
+    def excluir_gol(self, id_gol):
+        id_gol = inteiro(id_gol, "id_gol")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "GOLS")
+
+            if banco["GOLS"].find_one({"_id": id_gol}) is None:
+                raise ValueError("Gol não encontrado.")
+
+            banco["GOLS"].delete_one({"_id": id_gol})
+        finally:
+            conexao.close()

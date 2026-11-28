@@ -39,3 +39,24 @@ class JogadorController:
             return resultado.inserted_id
         finally:
             conexao.close()
+
+    def excluir_jogador(self, id_jogador):
+        id_jogador = inteiro(id_jogador, "id_jogador")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "JOGADORES", "GOLS")
+
+            if banco["JOGADORES"].find_one({"_id": id_jogador}) is None:
+                raise ValueError("Jogador não encontrado.")
+
+            gols = banco["GOLS"].count_documents({"id_jogador": id_jogador})
+
+            if gols > 0:
+                raise ValueError(
+                    f"O jogador não pode ser excluído: possui {gols} gol(s) registrado(s)."
+                )
+
+            banco["JOGADORES"].delete_one({"_id": id_jogador})
+        finally:
+            conexao.close()
