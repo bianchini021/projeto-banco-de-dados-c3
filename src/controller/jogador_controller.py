@@ -71,3 +71,39 @@ class JogadorController:
             )
         finally:
             conexao.close()
+
+    def atualizar_jogador(self, id_jogador, nome, posicao, id_clube):
+        id_jogador = inteiro(id_jogador, "id_jogador")
+        nome = texto(nome, "nome", 100)
+        posicao = texto(posicao, "posição", 20)
+        if posicao not in POSICOES:
+            raise ValueError("Posição inválida. Opções: " + ", ".join(POSICOES))
+        id_clube = inteiro(id_clube, "id_clube")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "CLUBES", "JOGADORES", "GOLS")
+
+            atual = banco["JOGADORES"].find_one({"_id": id_jogador})
+            if atual is None:
+                raise ValueError("Jogador não encontrado.")
+
+            if banco["CLUBES"].find_one({"_id": id_clube}) is None:
+                raise ValueError("O clube informado não existe.")
+
+            if atual["id_clube"] != id_clube:
+                gols = banco["GOLS"].count_documents({"id_jogador": id_jogador})
+                if gols > 0:
+                    raise ValueError(
+                        f"O jogador possui {gols} gol(s) registrado(s) e "
+                        "não pode trocar de clube."
+                    )
+
+            banco["JOGADORES"].update_one(
+                {"_id": id_jogador},
+                {"$set": {"nome": nome, "posicao": posicao, "id_clube": id_clube}}
+            )
+
+            return banco["JOGADORES"].find_one({"_id": id_jogador})
+        finally:
+            conexao.close()

@@ -72,3 +72,28 @@ class ClubeController:
             )
         finally:
             conexao.close()
+
+    def atualizar_clube(self, id_clube, nome, cidade=None):
+        id_clube = inteiro(id_clube, "id_clube")
+        nome = texto(nome, "nome", 100)
+        cidade = texto(cidade, "cidade", 80, obrigatorio=False)
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "CLUBES")
+            colecao = banco["CLUBES"]
+
+            if colecao.find_one({"_id": id_clube}) is None:
+                raise ValueError("Clube não encontrado.")
+
+            if colecao.find_one({"nome": nome, "_id": {"$ne": id_clube}}) is not None:
+                raise ValueError("Já existe outro clube com esse nome.")
+
+            colecao.update_one(
+                {"_id": id_clube},
+                {"$set": {"nome": nome, "cidade": cidade}}
+            )
+
+            return colecao.find_one({"_id": id_clube})
+        finally:
+            conexao.close()

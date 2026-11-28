@@ -86,3 +86,38 @@ class GolController:
             )
         finally:
             conexao.close()
+
+    def atualizar_gol(self, id_gol, id_partida, id_jogador, minuto):
+        id_gol = inteiro(id_gol, "id_gol")
+        id_partida = inteiro(id_partida, "id_partida")
+        id_jogador = inteiro(id_jogador, "id_jogador")
+        minuto = inteiro(minuto, "minuto", maximo=130)
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "JOGADORES", "PARTIDAS", "GOLS")
+
+            if banco["GOLS"].find_one({"_id": id_gol}) is None:
+                raise ValueError("Gol não encontrado.")
+
+            partida = banco["PARTIDAS"].find_one({"_id": id_partida})
+            if partida is None:
+                raise ValueError("A partida informada não existe.")
+            if partida["status"] != "ABERTA":
+                raise ValueError("Gols só podem ser alterados em partidas ABERTAS.")
+
+            jogador = banco["JOGADORES"].find_one({"_id": id_jogador})
+            if jogador is None:
+                raise ValueError("O jogador informado não existe.")
+
+            if jogador["id_clube"] not in (partida["id_mandante"], partida["id_visitante"]):
+                raise ValueError("O jogador não pertence a um dos clubes da partida.")
+
+            banco["GOLS"].update_one(
+                {"_id": id_gol},
+                {"$set": {"id_partida": id_partida, "id_jogador": id_jogador, "minuto": minuto}}
+            )
+
+            return banco["GOLS"].find_one({"_id": id_gol})
+        finally:
+            conexao.close()
