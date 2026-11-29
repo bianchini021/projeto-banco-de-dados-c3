@@ -65,10 +65,18 @@ class GolController:
         conexao = MongoQueries()
         try:
             banco = conexao.connect()
-            exigir_colecoes(banco, "GOLS")
+            exigir_colecoes(banco, "PARTIDAS", "GOLS")
 
-            if banco["GOLS"].find_one({"_id": id_gol}) is None:
+            gol = banco["GOLS"].find_one({"_id": id_gol})
+            if gol is None:
                 raise ValueError("Gol não encontrado.")
+
+            partida = banco["PARTIDAS"].find_one({"_id": gol["id_partida"]})
+            if partida is not None and partida["status"] != "ABERTA":
+                raise ValueError(
+                    "Não é possível excluir gol de partida FINALIZADA: "
+                    "o placar ficaria errado. Reabra a partida antes."
+                )
 
             banco["GOLS"].delete_one({"_id": id_gol})
             return True
@@ -122,8 +130,15 @@ class GolController:
             banco = conexao.connect()
             exigir_colecoes(banco, "JOGADORES", "PARTIDAS", "GOLS")
 
-            if banco["GOLS"].find_one({"_id": id_gol}) is None:
+            gol_atual = banco["GOLS"].find_one({"_id": id_gol})
+            if gol_atual is None:
                 raise ValueError("Gol não encontrado.")
+
+            partida_original = banco["PARTIDAS"].find_one({"_id": gol_atual["id_partida"]})
+            if partida_original is not None and partida_original["status"] != "ABERTA":
+                raise ValueError(
+                    "Este gol pertence a uma partida FINALIZADA e não pode ser alterado."
+                )
 
             partida = banco["PARTIDAS"].find_one({"_id": id_partida})
             if partida is None:
