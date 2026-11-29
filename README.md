@@ -35,7 +35,7 @@ sudo systemctl start mongod
 
 1. Clone o repositório e acesse a pasta do projeto:
 ```bash
-git clone https://github.com/bianchini021/projeto-banco-de-dados-c3.git
+git clone [https://github.com/bianchini021/projeto-banco-de-dados-c3.git](https://github.com/bianchini021/projeto-banco-de-dados-c3.git)
 cd projeto-banco-de-dados-c3
 ```
 
@@ -67,24 +67,24 @@ export MONGO_DATABASE="campeonato_futebol"
 
 2. Simule a migração antes de gravar (não cria coleções nem altera dados):
 ```bash
-python3 src/migracao.py --simular
+python3 -m src.migracao --simular
 ```
 
 3. Aplique a migração para criar as coleções e inserir os documentos:
 ```bash
-python3 src/migracao.py --aplicar
+python3 -m src.migracao --aplicar
 ```
 
 ---
 
 ## Execução da Aplicação
 
-Com o ambiente virtual ativo e o MongoDB em execução, rode o script principal a partir da raiz do projeto:
+Com o ambiente virtual ativo e o MongoDB em execução, crie as coleções (caso ainda não existam) e inicie o menu principal a partir da raiz do projeto:
 
 ```bash
-python3 src/principal.py
+python3 -m src.criar_colecoes
+python3 -m src.main
 ```
-*(Ajuste o caminho caso o script de entrada integrado pelo grupo possua outro nome).*
 
 ---
 
@@ -95,8 +95,8 @@ python3 src/principal.py
 - `src/controller/`: Controladores responsáveis pelo CRUD (inserção, atualização e remoção com validação de vínculos).
 - `src/reports/relatorios.py`: Relatórios em Aggregation Pipeline nativo do MongoDB:
   - **Artilharia (`$group`):** soma de gols por jogador considerando apenas partidas `FINALIZADA` (RN31).
-  - **Partidas (`$lookup`):** listagem geral de partidas (`ABERTA` e `FINALIZADA` — RN32) com nomes de mandante e visitante. - 
-  - **Gols Detalhados (`$lookup`):** cruzamento de gols, partidas, jogadores e clubes.
+  - **Partidas (`$lookup`):** listagem geral de partidas (`ABERTA` e `FINALIZADA` — RN32) com nomes de mandante e visitante. - **Gols Detalhados (`$lookup`):** cruzamento de gols, partidas, jogadores e clubes.
 - `src/utils/`: Splash screen (contagem de documentos por coleção) e menus.
+- `src/criar_colecoes.py`: Criação inicial das coleções no MongoDB.
 - `src/migracao.py`: Script de migração Oracle ➔ MongoDB.
 - `requirements.txt`: Dependências Python do projeto.
