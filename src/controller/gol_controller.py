@@ -71,6 +71,31 @@ class GolController:
                 raise ValueError("Gol não encontrado.")
 
             banco["GOLS"].delete_one({"_id": id_gol})
+            return True
+        finally:
+            conexao.close()
+
+    def buscar_gol(self, id_gol):
+        id_gol = inteiro(id_gol, "id_gol")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "CLUBES", "JOGADORES", "PARTIDAS", "GOLS")
+            doc = banco["GOLS"].find_one({"_id": id_gol})
+            if doc is None:
+                return None
+            reg_partida = banco["PARTIDAS"].find_one({"_id": doc["id_partida"]})
+            reg_mandante = banco["CLUBES"].find_one({"_id": reg_partida["id_mandante"]})
+            reg_visitante = banco["CLUBES"].find_one({"_id": reg_partida["id_visitante"]})
+            mandante = Clube(reg_mandante["_id"], reg_mandante["nome"], reg_mandante.get("cidade"))
+            visitante = Clube(reg_visitante["_id"], reg_visitante["nome"], reg_visitante.get("cidade"))
+            partida = Partida(reg_partida["_id"], mandante, visitante, reg_partida["rodada"],
+                              reg_partida["data_partida"], reg_partida["status"],
+                              reg_partida["gols_mandante"], reg_partida["gols_visitante"])
+            reg_jogador = banco["JOGADORES"].find_one({"_id": doc["id_jogador"]})
+            clube = mandante if reg_jogador["id_clube"] == mandante.get_id_clube() else visitante
+            jogador = Jogador(reg_jogador["_id"], reg_jogador["nome"], reg_jogador["posicao"], clube)
+            return Gol(doc["_id"], partida, jogador, doc["minuto"])
         finally:
             conexao.close()
 
