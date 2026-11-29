@@ -35,7 +35,7 @@ sudo systemctl start mongod
 
 1. Clone o repositório e acesse a pasta do projeto:
 ```bash
-git clone [https://github.com/bianchini021/projeto-banco-de-dados-c3.git](https://github.com/bianchini021/projeto-banco-de-dados-c3.git)
+git clone https://github.com/bianchini021/projeto-banco-de-dados-c3.git
 cd projeto-banco-de-dados-c3
 ```
 
