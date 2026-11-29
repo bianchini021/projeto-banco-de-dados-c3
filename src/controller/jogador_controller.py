@@ -58,6 +58,7 @@ class JogadorController:
                 )
 
             banco["JOGADORES"].delete_one({"_id": id_jogador})
+            return True
         finally:
             conexao.close()
 
@@ -71,6 +72,22 @@ class JogadorController:
             )
         finally:
             conexao.close()
+
+    def buscar_jogador(self, id_jogador):
+        id_jogador = inteiro(id_jogador, "id_jogador")
+        conexao = MongoQueries()
+        try:
+            banco = conexao.connect()
+            exigir_colecoes(banco, "CLUBES", "JOGADORES")
+            doc = banco["JOGADORES"].find_one({"_id": id_jogador})
+            if doc is None:
+                return None
+            registro_clube = banco["CLUBES"].find_one({"_id": doc["id_clube"]})
+            clube = Clube(registro_clube["_id"], registro_clube["nome"], registro_clube.get("cidade"))
+            return Jogador(doc["_id"], doc["nome"], doc["posicao"], clube)
+        finally:
+            conexao.close()
+
 
     def atualizar_jogador(self, id_jogador, nome, posicao, id_clube):
         id_jogador = inteiro(id_jogador, "id_jogador")
