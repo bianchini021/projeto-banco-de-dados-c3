@@ -1,3 +1,5 @@
+from datetime import date, datetime
+
 from pymongo.errors import PyMongoError
 
 from src.controller.clube_controller import ClubeController
@@ -12,6 +14,7 @@ clubes = ClubeController()
 jogadores = JogadorController()
 partidas = PartidaController()
 gols = GolController()
+
 
 def ler_inteiro(mensagem, atual=None):
     dica = f" [{atual}]" if atual is not None else ""
@@ -32,13 +35,36 @@ def ler_inteiro(mensagem, atual=None):
             continue
         return numero
 
+
 def ler_texto(mensagem, atual=None):
     dica = f" [{atual}]" if atual is not None else ""
     resposta = input(f"{mensagem}{dica}: ").strip()
     return resposta if resposta else (atual if atual is not None else "")
 
+
 def confirmar(mensagem):
     return input(f"{mensagem} (s/n): ").strip().lower() == "s"
+
+
+def _formatar_registro(entidade, registro):
+    if hasattr(registro, "to_string"):
+        return registro.to_string()
+    if isinstance(registro, dict):
+        match entidade:
+            case "1" | "2":
+                return f"{registro['_id']} - {registro['nome']}"
+            case "3":
+                return (
+                    f"{registro['_id']} - Rodada {registro['rodada']}: "
+                    f"clube {registro['id_mandante']} x clube {registro['id_visitante']}"
+                )
+            case "4":
+                return (
+                    f"{registro['_id']} - Partida {registro['id_partida']}, "
+                    f"jogador {registro['id_jogador']}, aos {registro['minuto']} min"
+                )
+    return str(registro)
+
 
 def mostrar_registros(entidade):
     match entidade:
@@ -57,8 +83,9 @@ def mostrar_registros(entidade):
         print("Nenhum documento encontrado.")
     else:
         for registro in registros:
-            print(registro.to_string() if hasattr(registro, "to_string") else registro)
+            print(_formatar_registro(entidade, registro))
     return registros
+
 
 def buscar_registro(entidade, identificador):
     match entidade:
@@ -71,12 +98,14 @@ def buscar_registro(entidade, identificador):
         case "4":
             return gols.buscar_gol(identificador)
 
+
 def _tentar_listar(entidade):
     """Lista registros de apoio no cadastro sem falhar caso o método ainda não exista."""
     try:
         mostrar_registros(entidade)
     except AttributeError:
         pass
+
 
 def informar_dados(entidade, atual=None):
     """Solicita os campos da entidade, mantendo dados anteriores na atualização."""
@@ -98,7 +127,17 @@ def informar_dados(entidade, atual=None):
             mandante = ler_inteiro("ID do mandante", atual.get_id_mandante() if atual else None)
             visitante = ler_inteiro("ID do visitante", atual.get_id_visitante() if atual else None)
             rodada = ler_inteiro("Rodada", atual.get_rodada() if atual else None)
-            data = ler_texto("Data (AAAA-MM-DD)", str(atual.get_data_partida()) if atual else None)
+
+            data_atual = None
+            if atual:
+                valor_data = atual.get_data_partida()
+                data_atual = (
+                    valor_data.strftime("%Y-%m-%d")
+                    if isinstance(valor_data, (date, datetime))
+                    else str(valor_data)[:10]
+                )
+            data = ler_texto("Data (AAAA-MM-DD)", data_atual)
+
             if atual is None:
                 return mandante, visitante, rodada, data
             status = ler_texto("Status (ABERTA/FINALIZADA)", atual.get_status()).upper()
@@ -114,6 +153,7 @@ def informar_dados(entidade, atual=None):
                 ler_inteiro("Minuto", atual.get_minuto() if atual else None),
             )
 
+
 def cadastrar(entidade):
     dados = informar_dados(entidade)
     match entidade:
@@ -126,6 +166,7 @@ def cadastrar(entidade):
         case "4":
             identificador = gols.cadastrar_gol(*dados)
     print(f"Documento cadastrado com sucesso. ID: {identificador}")
+
 
 def atualizar(entidade):
     if not mostrar_registros(entidade):
@@ -153,6 +194,7 @@ def atualizar(entidade):
     else:
         print("O documento não foi encontrado para atualização.")
 
+
 def remover(entidade):
     if not mostrar_registros(entidade):
         return
@@ -177,8 +219,10 @@ def remover(entidade):
     print("Documento excluído." if excluiu else "Documento não encontrado.")
     return "excluido" if excluiu else "nao_encontrado"
 
+
 def consultar(entidade):
     mostrar_registros(entidade)
+
 
 def menu_operacao(acao):
     while True:
@@ -213,6 +257,7 @@ def menu_operacao(acao):
                     return
             case _:
                 print("Opção inválida. Tente novamente.")
+
 
 def menu_relatorios():
     while True:
