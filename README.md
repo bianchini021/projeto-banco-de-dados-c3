@@ -21,7 +21,9 @@ O projeto permite a migração de dados do PostgreSQL, utilizado originalmente n
 
 ## Vídeo Demonstrativo
 
-- **YouTube:** [INSERIR_LINK_DO_VIDEO_AQUI]
+Assista à demonstração completa do sistema (consultas, relatórios e operações CRUD no MongoDB Atlas):
+
+- [Demonstração do Gerenciador de Campeonato — Banco de Dados C3](https://www.youtube.com/watch?v=vnWJMHJ3mtA)
 
 ---
 
