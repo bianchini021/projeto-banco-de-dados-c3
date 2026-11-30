@@ -1,9 +1,21 @@
 # Gerenciador de Campeonato de Futebol (C3 — MongoDB)
 
-Aplicação de console em Python integrada ao MongoDB, desenvolvida como evolução do projeto da C2 (PostgreSQL) para a disciplina de Banco de Dados (2026/2).
+Aplicação de console em Python integrada ao banco de dados não relacional MongoDB para gerenciamento de um campeonato de futebol, desenvolvida como evolução do projeto da C2 para a disciplina de Banco de Dados (2026/2).
+
+O projeto permite a migração de dados do PostgreSQL, utilizado originalmente na C2, e do Oracle, conforme solicitado no edital.
 
 - **Professor:** Howard Roatti
-- **Integrantes:** Betânia Lopes, Eduardo, Gabriel Assis, Vinícius Effgen Oliveira e Vitor
+- **Disciplina:** Banco de Dados
+- **Semestre:** 2026/2
+- **Turma:** 4SC1
+
+## Integrantes
+
+- Betania Almeida Lopes
+- Eduardo Bianchini Borges
+- Gabriel Santos Assis
+- Vinicius Effgen de Oliveira
+- Vitor de Oliveira Soares
 
 ---
 
@@ -22,24 +34,31 @@ Aplicação de console em Python integrada ao MongoDB, desenvolvida como evoluç
 - pip
 - Docker Compose
 - MongoDB
-- PostgreSQL (para a migração dos dados da C2)
+- PostgreSQL e Oracle (para migração dos dados)
 
-Na VM disponibilizada pelo professor, os bancos de dados já estão configurados. As informações de conexão estão disponíveis no arquivo `AMBIENTE.txt`, localizado na área de trabalho.
+Na máquina virtual disponibilizada pelo professor, os bancos de dados já estão configurados em contêineres Docker.
 
-Verifique o IP da máquina virtual:
+As informações de conexão estão disponíveis no arquivo `AMBIENTE.txt`, localizado na área de trabalho.
+
+Verifique o IP da VM:
 
 ```bash
 hostname -I
 ```
 
-Acesse o diretório dos serviços e inicialize os bancos de dados:
+Acesse a pasta dos bancos de dados:
 
 ```bash
 cd ~/database_services
+```
+
+Inicialize os serviços:
+
+```bash
 docker compose up -d
 ```
 
-Verifique se os serviços estão em execução:
+Verifique os serviços em execução:
 
 ```bash
 docker compose ps
@@ -83,7 +102,7 @@ export MONGO_DATABASE="campeonato_futebol"
 
 Substitua `SENHA` pela senha correspondente. Caso a senha possua caracteres especiais, utilize a codificação apropriada para URI.
 
-Para verificar a conexão com o MongoDB:
+Para testar a conexão:
 
 ```bash
 python3 -c 'import os; from pymongo import MongoClient; print(MongoClient(os.environ["MONGO_URI"], serverSelectionTimeoutMS=5000).admin.command("ping"))'
@@ -94,6 +113,8 @@ Resultado esperado:
 ```text
 {'ok': 1.0}
 ```
+
+As variáveis de ambiente devem ser configuradas novamente caso seja aberto um novo terminal que não possua essas configurações.
 
 ---
 
@@ -114,13 +135,15 @@ O script cria as seguintes coleções:
 
 Caso as coleções já existam, elas serão preservadas.
 
-Para iniciar a aplicação:
+Para iniciar o sistema:
 
 ```bash
 python3 -m src.main
 ```
 
-O sistema apresentará o seguinte menu:
+Ao iniciar, o programa apresenta o nome da aplicação, os integrantes do grupo e a quantidade de documentos cadastrados em cada coleção.
+
+O menu principal disponibiliza as seguintes opções:
 
 ```text
 === GERENCIADOR DE CAMPEONATO ===
@@ -133,45 +156,67 @@ O sistema apresentará o seguinte menu:
 0 - Sair
 ```
 
+A migração dos dados não é obrigatória para executar a aplicação.
+
 ---
 
-## 5. Migração de Dados (PostgreSQL → MongoDB)
+## 5. Migração de Dados
 
-O script `src/migracao.py` realiza a migração dos dados relacionais do projeto C2 para o MongoDB, preservando os identificadores, relacionamentos e regras de integridade.
+O script `src/migracao.py` permite migrar dados de bancos relacionais para o MongoDB.
 
-A migração não é obrigatória para iniciar a aplicação.
+São suportadas duas origens:
 
-### 5.1. Preparação do PostgreSQL
+- PostgreSQL: banco de dados utilizado originalmente no projeto C2.
+- Oracle: banco de dados relacional solicitado no edital da C3.
+
+A migração preserva os identificadores, relacionamentos e regras de integridade dos documentos.
+
+Para visualizar as opções disponíveis:
+
+```bash
+python3 -m src.migracao --help
+```
+
+O script disponibiliza os seguintes parâmetros:
+
+- `--origem postgres`: utiliza PostgreSQL.
+- `--origem oracle`: utiliza Oracle.
+- `--simular`: verifica os dados sem realizar gravações.
+- `--aplicar`: executa a migração.
+
+O PostgreSQL é utilizado como origem padrão caso nenhuma origem seja informada.
+
+### 5.1. Migração utilizando PostgreSQL
 
 Caso as tabelas e os dados da C2 já estejam disponíveis no PostgreSQL, utilize o banco correspondente.
 
-Caso contrário, os arquivos disponíveis em `src/sql/` permitem criar as tabelas e inserir os dados iniciais do projeto.
+Caso contrário, os arquivos SQL disponibilizados no projeto permitem criar as tabelas e inserir dados iniciais.
 
-Para validar a migração sem interferir nos bancos existentes, crie um banco de teste:
+#### Criação do banco de teste
 
 ```bash
 (cd ~/database_services && docker compose exec postgres psql -U postgres -d postgres -c 'CREATE DATABASE campeonato_c2_teste OWNER labdatabase;')
 ```
 
-A partir da raiz do projeto, execute o script de criação das tabelas:
+Execute esse comando somente caso o banco ainda não exista.
+
+#### Criação das tabelas
+
+A partir da raiz do projeto, execute:
 
 ```bash
 (cd ~/database_services && docker compose exec -T postgres psql -U labdatabase -d campeonato_c2_teste -v ON_ERROR_STOP=1) < src/sql/schema.sql
 ```
 
-Insira os dados iniciais:
+#### Inserção dos dados iniciais
 
 ```bash
 (cd ~/database_services && docker compose exec -T postgres psql -U labdatabase -d campeonato_c2_teste -v ON_ERROR_STOP=1) < src/sql/dados_iniciais.sql
 ```
 
-Execute esses scripts somente em um banco preparado para receber os dados iniciais.
+Execute a inserção dos dados iniciais somente em tabelas vazias.
 
-Caso seja solicitada autenticação, utilize as credenciais disponibilizadas no arquivo `AMBIENTE.txt`.
-
-### 5.2. Configuração da Conexão
-
-Configure as variáveis de ambiente do PostgreSQL:
+#### Configuração da conexão
 
 ```bash
 export DB_HOST="localhost"
@@ -182,47 +227,175 @@ export DB_USER="labdatabase"
 
 Caso esteja utilizando o banco original da C2, altere `DB_NAME` para o nome correspondente.
 
-A senha será solicitada durante a execução, caso a variável `DB_PASSWORD` não esteja definida.
+A senha será solicitada durante a execução caso a variável `DB_PASSWORD` não esteja definida.
 
-Para validar a migração utilizando um banco separado no MongoDB:
+Para realizar a migração em um banco MongoDB separado:
 
 ```bash
 export MONGO_DATABASE="campeonato_futebol_migracao_teste"
 ```
 
-### 5.3. Simulação da Migração
+Mantenha a variável `MONGO_URI` configurada conforme a seção 3.
 
-Antes de realizar a migração, execute:
-
-```bash
-python3 -m src.migracao --simular
-```
-
-A simulação verifica os dados e as regras de integridade sem inserir ou modificar documentos no MongoDB.
-
-### 5.4. Execução da Migração
-
-Após validar a simulação, execute:
+#### Simulação da migração
 
 ```bash
-python3 -m src.migracao --aplicar
+python3 -m src.migracao --origem postgres --simular
 ```
 
-O script realiza a criação das coleções necessárias e a inserção dos documentos.
-
-Para verificar novamente os dados migrados:
+#### Aplicação da migração
 
 ```bash
-python3 -m src.migracao --simular
+python3 -m src.migracao --origem postgres --aplicar
 ```
 
-Inicie a aplicação para consultar os documentos:
+#### Verificação dos dados migrados
+
+```bash
+python3 -m src.migracao --origem postgres --simular
+```
+
+---
+
+### 5.2. Migração utilizando Oracle
+
+O projeto também permite realizar a migração utilizando o Oracle, conforme solicitado no edital.
+
+#### Configuração da conexão
+
+```bash
+export ORACLE_USER="labdatabase"
+export ORACLE_DSN="localhost:1521/XEPDB1"
+```
+
+A senha será solicitada durante a execução caso a variável `ORACLE_PASSWORD` não esteja definida.
+
+Utilize as credenciais disponíveis no arquivo `AMBIENTE.txt`.
+
+#### Verificação das tabelas existentes
+
+```bash
+python3 -c 'import oracledb, os, getpass; c = oracledb.connect(user=os.environ["ORACLE_USER"], password=getpass.getpass("Senha Oracle: "), dsn=os.environ["ORACLE_DSN"]); print(c.cursor().execute("SELECT table_name FROM user_tables ORDER BY table_name").fetchall()); c.close()'
+```
+
+#### Criação das tabelas
+
+Caso as quatro tabelas do campeonato ainda não existam, execute o script abaixo na raiz do projeto:
+
+```bash
+python3 - <<'PY'
+import oracledb
+import getpass
+import os
+
+with oracledb.connect(
+    user=os.environ["ORACLE_USER"],
+    password=getpass.getpass("Senha Oracle: "),
+    dsn=os.environ["ORACLE_DSN"]
+) as conexao:
+    with conexao.cursor() as cursor:
+        with open("src/sql/schema_oracle.sql", encoding="utf-8") as arquivo:
+            for comando in arquivo.read().split(";"):
+                if comando.strip():
+                    cursor.execute(comando.strip())
+                    print("Tabela criada com sucesso.")
+PY
+```
+
+Caso as tabelas já existam, não execute novamente o script de criação.
+
+#### Inserção dos dados iniciais
+
+Caso as quatro tabelas estejam vazias, execute:
+
+```bash
+python3 - <<'PY'
+import oracledb
+import getpass
+import os
+
+with oracledb.connect(
+    user=os.environ["ORACLE_USER"],
+    password=getpass.getpass("Senha Oracle: "),
+    dsn=os.environ["ORACLE_DSN"]
+) as conexao:
+    with conexao.cursor() as cursor:
+        tabelas = ("CLUBES", "JOGADORES", "PARTIDAS", "GOLS")
+
+        for tabela in tabelas:
+            cursor.execute(f"SELECT COUNT(*) FROM {tabela}")
+
+            if cursor.fetchone()[0] != 0:
+                raise RuntimeError("As tabelas precisam estar vazias.")
+
+        with open("src/sql/dados_iniciais_oracle.sql", encoding="utf-8") as arquivo:
+            cursor.execute(arquivo.read())
+
+        conexao.commit()
+
+        for tabela in tabelas:
+            cursor.execute(f"SELECT COUNT(*) FROM {tabela}")
+            print(f"{tabela}: {cursor.fetchone()[0]}")
+PY
+```
+
+#### Configuração do destino MongoDB
+
+Utilize um banco separado para não interferir nos dados migrados pelo PostgreSQL.
+
+```bash
+export MONGO_DATABASE="campeonato_futebol_oracle_teste"
+```
+
+Mantenha a variável `MONGO_URI` configurada conforme a seção 3.
+
+#### Simulação da migração
+
+```bash
+python3 -m src.migracao --origem oracle --simular
+```
+
+#### Aplicação da migração
+
+```bash
+python3 -m src.migracao --origem oracle --aplicar
+```
+
+#### Verificação dos dados migrados
+
+```bash
+python3 -m src.migracao --origem oracle --simular
+```
+
+---
+
+### 5.3. Validação da Migração
+
+As migrações utilizando PostgreSQL e Oracle foram testadas na máquina virtual da disciplina.
+
+Os scripts de dados iniciais disponibilizam os seguintes registros:
+
+| Entidade | Quantidade |
+| --- | ---: |
+| Clubes | 4 |
+| Jogadores | 10 |
+| Partidas | 3 |
+| Gols | 3 |
+| Total | 20 |
+
+Após a migração, uma nova simulação deve reconhecer os documentos existentes como idênticos, sem prever novas inserções.
+
+O script verifica os relacionamentos, identificadores, confrontos, placares e demais regras de integridade antes de realizar a gravação dos documentos.
+
+Documentos existentes com identificadores iguais e dados divergentes impedem a migração.
+
+Em caso de falha durante a gravação, podem ocorrer inserções parciais. Mantenha a aplicação parada, corrija a causa do erro e execute novamente a simulação antes de retomar a migração.
+
+Para iniciar a aplicação utilizando o banco migrado:
 
 ```bash
 python3 -m src.main
 ```
-
-Em caso de falha durante a gravação, podem ocorrer inserções parciais. Corrija a causa do erro e execute novamente a simulação antes de retomar a migração.
 
 ---
 
@@ -235,21 +408,53 @@ O sistema disponibiliza operações de inserção, consulta, atualização e exc
 - Partidas
 - Gols
 
-As operações respeitam as regras de negócio e de integridade definidas na modelagem do projeto.
+### Inserção de documentos
+
+Permite cadastrar documentos nas quatro coleções, realizando validações dos atributos e relacionamentos.
+
+### Consulta de documentos
+
+Permite listar e consultar os documentos cadastrados nas coleções.
+
+### Atualização de documentos
+
+Permite selecionar documentos existentes e atualizar seus atributos, preservando seus identificadores e respeitando as regras de negócio.
+
+### Remoção de documentos
+
+Permite selecionar e remover documentos mediante confirmação do usuário.
+
+As operações de exclusão verificam os relacionamentos entre as coleções, impedindo remoções que comprometam a integridade dos dados.
 
 ### Relatórios
 
 Os relatórios utilizam o Aggregation Pipeline nativo do MongoDB.
 
-- **Artilharia (`$group`):** contabiliza os gols por jogador, considerando apenas partidas finalizadas.
-- **Partidas (`$lookup`):** apresenta as partidas abertas e finalizadas, incluindo os nomes dos clubes mandantes e visitantes.
-- **Gols Detalhados (`$lookup`):** apresenta informações relacionadas aos gols, jogadores, partidas e clubes.
+- **Artilharia (`$group`):** contabiliza os gols por jogador, considerando apenas partidas finalizadas (RN31).
+- **Partidas (`$lookup`):** apresenta as partidas abertas e finalizadas, incluindo os nomes dos clubes mandantes e visitantes (RN32).
+- **Gols detalhados (`$lookup`):** apresenta informações relacionadas aos gols, jogadores, partidas e clubes.
 
 ---
 
-## 7. Testes Automatizados
+## 7. Modelagem e Regras de Negócio
 
-Para executar os testes automatizados, utilize:
+A documentação da modelagem está disponível no diretório `Regras de Negócio e Modelagem/`.
+
+O diretório contém:
+
+- Diagrama relacional em Mermaid e PNG.
+- Regras de negócio (`REGRAS.md`).
+- Regras de integridade (`INTEGRIDADE.md`).
+
+O modelo relacional representa as entidades, atributos, chaves primárias, chaves estrangeiras e relacionamentos do campeonato.
+
+No MongoDB, os relacionamentos são representados por referências entre os documentos, e sua integridade é verificada pela aplicação.
+
+---
+
+## 8. Testes Automatizados
+
+Para executar os testes automatizados:
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -260,33 +465,50 @@ Os testes verificam:
 - Conexão com o MongoDB.
 - Criação e preservação das coleções.
 - Inserção de documentos.
-- Validações dos dados.
-- Regras de negócio.
+- Validação dos atributos.
 - Modelos das entidades.
 - Relacionamentos.
+- Regras de negócio.
 - Interface de terminal.
 - Tratamento de exceções.
 
+Também é possível verificar a sintaxe dos arquivos Python:
+
+```bash
+python3 -m compileall -q src
+```
+
+Os 73 testes automatizados existentes foram executados com sucesso na VM durante a validação da versão PostgreSQL.
+
+As migrações PostgreSQL e Oracle também foram testadas diretamente com os bancos de dados da VM, utilizando 20 registros em cada origem.
+
 ---
 
-## 8. Estrutura do Projeto
+## 9. Estrutura do Projeto
 
 ```text
 projeto-banco-de-dados-c3/
 ├── Regras de Negócio e Modelagem/
+│   ├── diagrama_relacional.mmd
+│   ├── diagrama_relacional.png
+│   ├── REGRAS.md
+│   └── INTEGRIDADE.md
 ├── src/
 │   ├── controller/
 │   ├── model/
 │   ├── reports/
 │   ├── sql/
 │   │   ├── schema.sql
-│   │   └── dados_iniciais.sql
+│   │   ├── dados_iniciais.sql
+│   │   ├── schema_oracle.sql
+│   │   └── dados_iniciais_oracle.sql
 │   ├── utils/
 │   ├── criar_colecoes.py
 │   ├── migracao.py
 │   └── main.py
 ├── tests/
 ├── requirements.txt
+├── PROMPTS.md
 └── README.md
 ```
 
@@ -294,25 +516,29 @@ projeto-banco-de-dados-c3/
 - **controller:** operações CRUD e validações dos relacionamentos.
 - **model:** classes que representam as entidades.
 - **reports:** relatórios utilizando Aggregation Pipeline.
-- **sql:** estrutura e dados iniciais do projeto C2 em PostgreSQL.
-- **utils:** conexão com o MongoDB, menus, configurações e tela inicial.
+- **sql:** estrutura e dados iniciais em PostgreSQL e Oracle.
+- **utils:** conexão com o MongoDB, configurações, menus e tela inicial.
 - **criar_colecoes.py:** criação e preservação das coleções.
-- **migracao.py:** migração dos dados do PostgreSQL para o MongoDB.
+- **migracao.py:** migração de dados do PostgreSQL ou Oracle para o MongoDB.
 - **main.py:** ponto de entrada da aplicação.
 - **tests:** testes automatizados.
 - **requirements.txt:** dependências do projeto.
+- **PROMPTS.md:** registro da utilização de ferramentas de inteligência artificial.
 
 ---
 
-## 9. Tecnologias Utilizadas
+## 10. Tecnologias Utilizadas
 
 - Python
 - MongoDB
 - PostgreSQL
+- Oracle Database
 - PyMongo
 - Psycopg
+- Python-oracledb
 - Docker
 - Docker Compose
 - Git
 - GitHub
 - Unittest
+- Mermaid
