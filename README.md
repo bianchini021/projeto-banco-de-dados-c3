@@ -492,7 +492,7 @@ As migrações PostgreSQL e Oracle também foram testadas diretamente com os ban
 projeto-banco-de-dados-c3/
 ├── Regras de Negócio e Modelagem/
 │   ├── diagrama_relacional.mmd
-│   ├── diagrama_relacional.png
+│   ├── diagrama_clubes_jogadores_partidas.png
 │   ├── REGRAS.md
 │   └── INTEGRIDADE.md
 ├── src/
