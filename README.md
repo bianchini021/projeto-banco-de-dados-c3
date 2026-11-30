@@ -9,8 +9,9 @@ Aplicação de console em Python integrada ao banco de dados não relacional **M
 
 ## Vídeo Demonstrativo
 
-- **YouTube:** `[INSERIR_LINK_DO_VIDEO_AQUI]`
+Assista à demonstração completa do sistema (consultas, relatórios e operações CRUD no MongoDB Atlas):
 
+- [Demonstração do Gerenciador de Campeonato — Banco de Dados C3](http://www.youtube.com/watch?v=vnWJMHJ3mtA)
 ---
 
 ## Pré-requisitos (Ambiente Linux / VM)
