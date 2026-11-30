@@ -34,7 +34,7 @@ def converter_valor(campo, valor):
         return int(valor)
     if campo == "data_partida":
         if not isinstance(valor, date):
-            raise ValueError("data_partida: esperado DATE do Oracle.")
+            raise ValueError("data_partida: esperado DATE do PostgreSQL.")
         if isinstance(valor, datetime):
             if any((valor.hour, valor.minute, valor.second, valor.microsecond)) or valor.utcoffset() is not None:
                 raise ValueError("data_partida: esperado DATE sem horario ou fuso.")
@@ -155,10 +155,10 @@ def validar_confrontos_e_placares(base):
                     "difere dos gols registrados."
                 )
 
-def ler_oracle(conexao):
+def ler_postgres(conexao):
     base = {}
     with conexao.cursor() as cursor:
-        cursor.execute("SET TRANSACTION READ ONLY")
+        cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         for tabela, campos in TABELAS.items():
             cursor.execute(f"SELECT {', '.join(campos)} FROM {tabela} ORDER BY {campos[0]}")
             documentos = []
@@ -236,29 +236,35 @@ def migrar(base, banco, aplicar=False):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Migracao Oracle para MongoDB do campeonato.")
+    parser = argparse.ArgumentParser(description="Migracao PostgreSQL para MongoDB do campeonato.")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--aplicar", action="store_true", help="Criar colecoes e inserir documentos.")
     modos.add_argument("--simular", action="store_true", help="Conferir dados sem gravar (padrao).")
     argumentos = parser.parse_args(argv)
-    faltantes = [nome for nome in ("ORACLE_USER", "ORACLE_DSN", "MONGO_DATABASE") if not os.getenv(nome)]
+    faltantes = [nome for nome in ("DB_USER", "DB_NAME", "MONGO_DATABASE") if not os.getenv(nome)]
     if faltantes:
         print("Configure as variaveis: " + ", ".join(faltantes), file=sys.stderr)
         return 2
     try:
-        import oracledb
+        import psycopg
         from pymongo import MongoClient
     except ImportError:
         print("Instale as dependencias: python -m pip install -r requirements.txt", file=sys.stderr)
         return 2
     try:
-        senha = os.getenv("ORACLE_PASSWORD")
+        senha = os.getenv("DB_PASSWORD")
         if senha is None:
-            senha = getpass.getpass("Senha Oracle: ")
-        with oracledb.connect(user=os.environ["ORACLE_USER"], password=senha,
-                              dsn=os.environ["ORACLE_DSN"], tcp_connect_timeout=10) as conexao:
-            conexao.call_timeout = 30000
-            base = ler_oracle(conexao)
+            senha = getpass.getpass("Senha PostgreSQL: ")
+        with psycopg.connect(
+            host=os.getenv("DB_HOST", "localhost"),
+            port=int(os.getenv("DB_PORT", "5432")),
+            dbname=os.environ["DB_NAME"],
+            user=os.environ["DB_USER"],
+            password=senha,
+            connect_timeout=10,
+            options="-c statement_timeout=30000",
+        ) as conexao:
+            base = ler_postgres(conexao)
         with MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"),
                          serverSelectionTimeoutMS=10000, connectTimeoutMS=10000,
                          socketTimeoutMS=30000, tz_aware=True) as cliente:
