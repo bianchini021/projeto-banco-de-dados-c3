@@ -95,9 +95,65 @@ def validar_base(base):
         jogador = indices["JOGADORES"].get(gol["id_jogador"])
         if partida is None or jogador is None:
             raise ValueError("GOLS: partida ou jogador referenciado nao existe.")
-        if jogador["id_clube"] not in (partida["id_mandante"], partida["id_visitante"]):
-            raise ValueError("GOLS: jogador nao pertence aos clubes da partida.")
+        if jogador["id_clube"] not in (
+            partida["id_mandante"], partida["id_visitante"]
+        ):
+            raise ValueError(
+                "GOLS: jogador nao pertence aos clubes da partida."
+            )
+    validar_confrontos_e_placares(base)
 
+
+def validar_confrontos_e_placares(base):
+    partidas = {p["_id"]: p for p in base["PARTIDAS"]}
+    jogadores = {j["_id"]: j for j in base["JOGADORES"]}
+    confrontos = set()
+    placares = {
+        identificador: [0, 0]
+        for identificador in partidas
+    }
+
+    for partida in partidas.values():
+        confronto = (
+            partida["rodada"],
+            *sorted((
+                partida["id_mandante"],
+                partida["id_visitante"],
+            )),
+        )
+
+        if confronto in confrontos:
+            raise ValueError(
+                "PARTIDAS: confronto repetido na mesma rodada."
+            )
+
+        confrontos.add(confronto)
+
+    for gol in base["GOLS"]:
+        partida = partidas[gol["id_partida"]]
+        jogador = jogadores[gol["id_jogador"]]
+
+        lado = (
+            0
+            if jogador["id_clube"] == partida["id_mandante"]
+            else 1
+        )
+
+        placares[partida["_id"]][lado] += 1
+
+    for partida in partidas.values():
+        if partida["status"] == "FINALIZADA":
+            esperado = placares[partida["_id"]]
+            registrado = [
+                partida["gols_mandante"],
+                partida["gols_visitante"],
+            ]
+
+            if registrado != esperado:
+                raise ValueError(
+                    f"PARTIDAS: placar da partida {partida['_id']} "
+                    "difere dos gols registrados."
+                )
 
 def ler_oracle(conexao):
     base = {}
@@ -135,8 +191,13 @@ def migrar(base, banco, aplicar=False):
             else:
                 existentes[documento["_id"]] = documento
         uniao[tabela] = list(existentes.values())
-        resumo[tabela] = {"origem": len(base[tabela]), "identicos": identicos,
-                          "novos": len(base[tabela]) - identicos, "inseridos": 0}
+        resumo[tabela] = {
+            "origem": len(base[tabela]),
+            "destino_antes": len(documentos),
+            "identicos": identicos,
+            "novos": len(base[tabela]) - identicos,
+            "inseridos": 0,
+        }
     validar_base(uniao)
     if aplicar:
         for tabela in TABELAS:
@@ -149,7 +210,28 @@ def migrar(base, banco, aplicar=False):
                 if resultado.upserted_id is not None:
                     resumo[tabela]["inseridos"] += 1
                 if banco[tabela].find_one({"_id": documento["_id"]}) != documento:
-                    raise ValueError(f"{tabela}: documento alterado durante a migracao.")
+                    raise ValueError(
+                        f"{tabela}: documento alterado durante a migracao."
+                    )
+        destino = {
+            tabela: list(banco[tabela].find({}))
+            for tabela in TABELAS
+        }
+        validar_base(destino)
+        for tabela in TABELAS:
+            esperado = {
+                doc["_id"]: doc
+                for doc in uniao[tabela]
+            }
+            encontrado = {
+                doc["_id"]: doc
+                for doc in destino[tabela]
+            }
+            if encontrado != esperado:
+                raise ValueError(
+                    f"{tabela}: destino difere do esperado apos a migracao."
+                )
+            resumo[tabela]["destino_depois"] = len(destino[tabela])
     return resumo
 
 
@@ -186,10 +268,19 @@ def main(argv=None):
             cliente.admin.command("ping")
             resumo = migrar(base, banco, aplicar=argumentos.aplicar)
         print("Migracao concluida." if argumentos.aplicar else "Simulacao concluida: nenhuma escrita.")
-        print("Colecao | Origem | Identicos | Novos previstos | Inseridos")
+        print("Colecao | Origem | Destino antes | Identicos | "
+            "Novos previstos | Inseridos | Destino depois"
+        )
         for tabela, contagem in resumo.items():
-            print(f"{tabela} | {contagem['origem']} | {contagem['identicos']} | "
-                  f"{contagem['novos']} | {contagem['inseridos']}")
+            print(
+                f"{tabela} | "
+                f"{contagem['origem']} | "
+                f"{contagem['destino_antes']} | "
+                f"{contagem['identicos']} | "
+                f"{contagem['novos']} | "
+                f"{contagem['inseridos']} | "
+                f"{contagem.get('destino_depois', '-')}"
+            )
         return 0
     except ValueError as erro:
         print(str(erro), file=sys.stderr)

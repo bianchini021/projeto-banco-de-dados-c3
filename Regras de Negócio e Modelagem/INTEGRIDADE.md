@@ -10,7 +10,7 @@ Este documento complementa [REGRAS.md](REGRAS.md) e o [diagrama relacional](diag
 - As referências mantêm os nomes e os valores originais. Por exemplo, `JOGADORES.id_clube` referencia `CLUBES._id`.
 - Um documento não deve repetir sua chave primária em outro campo: CLUBES possui `_id`, não `_id` e `id_clube` simultaneamente.
 - O identificador de um registro existente não deve ser alterado nas atualizações.
-- Novos cadastros devem gerar IDs sem colisão com os registros migrados. A geração de novos IDs pertence ao módulo de inserção e ainda precisa ser integrada.
+- Novos cadastros geram IDs a partir do maior identificador existente na coleção. Dessa forma, os registros migrados são considerados na geração dos próximos IDs. Colisões de chave são tratadas pelos controladores.
 
 ## 2. Integridade de domínio
 
@@ -73,5 +73,10 @@ O schema Oracle declara as chaves estrangeiras e não utiliza exclusão em casca
 - A reaplicação de uma carga idêntica não deve duplicar documentos nem sobrescrever registros diferentes.
 - Durante a migração, manter a aplicação parada e impedir outras escritas no destino.
 - Uma falha pode deixar inserções parciais. Corrigir a causa e executar a simulação antes de retomar a aplicação da carga.
+- Validar confrontos repetidos na mesma rodada, considerando também o mando invertido.
+- Conferir se o placar de cada partida FINALIZADA corresponde aos gols registrados para seus clubes.
+- Após aplicar a migração, reler as quatro coleções e validar novamente os relacionamentos e as regras entre registros.
+- Comparar o destino completo com a união esperada entre os documentos anteriores e os dados da origem.
+- Exibir as quantidades da origem, do destino antes da carga, dos documentos idênticos, dos novos previstos, dos inseridos e do destino depois da carga.
 
 O schema Oracle adapta a estrutura da C2, originalmente PostgreSQL. Ele cria tabelas, mas não transfere os dados antigos do PostgreSQL para o Oracle.
